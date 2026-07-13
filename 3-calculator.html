@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Scientific Calculator</title>
+<style>
+  :root {
+    --body-metal: #d7d3c9;
+    --body-metal-dark: #b9b3a5;
+    --screen: #c9d6b8;
+    --screen-dark: #a9b895;
+    --screen-ink: #223318;
+    --key: #3a3a3f;
+    --key-dark: #2a2a2e;
+    --key-fn: #565b52;
+    --key-op: #c7742f;
+    --key-eq: #7fa650;
+    --ink-light: #f4f2ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(160deg, #2b2b30, #17171a);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding: 20px;
+  }
+  .device {
+    width: 340px;
+    max-width: 94vw;
+    background: linear-gradient(160deg, var(--body-metal), var(--body-metal-dark));
+    border-radius: 18px;
+    padding: 18px 16px 22px;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  .brand {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px 10px;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: #5c584e;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .screen {
+    background: linear-gradient(160deg, var(--screen), var(--screen-dark));
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.35);
+    margin-bottom: 14px;
+  }
+  .mode-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Courier New', monospace;
+    font-size: 0.65rem;
+    color: var(--screen-ink);
+    opacity: 0.75;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .history-line {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    color: var(--screen-ink);
+    opacity: 0.6;
+    min-height: 18px;
+    text-align: right;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  #display {
+    font-family: 'Courier New', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--screen-ink);
+    text-align: right;
+    overflow-x: auto;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tabs button {
+    flex: 1;
+    background: var(--key-dark);
+    color: var(--ink-light);
+    border: none;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 7px 0;
+    cursor: pointer;
+  }
+  .tabs button.active { background: var(--key-op); }
+
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .keys.hidden { display: none; }
+  button.key {
+    padding: 14px 0;
+    font-size: 1.05rem;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--key);
+    color: var(--ink-light);
+    box-shadow: 0 3px 0 rgba(0,0,0,0.3);
+    transition: transform 0.05s;
+  }
+  button.key:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+  .fn { background: var(--key-fn); font-size: 0.85rem; }
+  .op { background: var(--key-op); }
+  .eq { background: var(--key-eq); grid-column: span 2; }
+  .clear { background: #a13d3d; }
+
+  .history-panel {
+    max-height: 220px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+  }
+  .history-panel .entry {
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+    color: var(--ink-light);
+    display: flex;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  .history-panel .entry:hover { background: rgba(255,255,255,0.05); }
+  .history-panel .expr { color: #a9a49a; }
+  .history-empty { color: #8a8578; text-align: center; padding: 20px 0; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="brand"><span>SCI-100</span><span id="degRadLabel">DEG</span></div>
+
+  <div class="screen">
+    <div class="mode-row"><span id="memIndicator"></span><span id="degRadBadge">DEG</span></div>
+    <div class="history-line" id="historyLine"></div>
+    <div id="display">0</div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" data-tab="basic">Basic</button>
+    <button data-tab="scientific">Scientific</button>
+    <button data-tab="history">History</button>
+  </div>
+
+  <div class="keys" id="basicKeys">
+    <button class="key clear" onclick="clearAll()">C</button>
+    <button class="key fn" onclick="deleteLast()">⌫</button>
+    <button class="key fn" onclick="memoryAdd()">M+</button>
+    <button class="key op" onclick="appendValue('/')">÷</button>
+
+    <button class="key" onclick="appendValue('7')">7</button>
+    <button class="key" onclick="appendValue('8')">8</button>
+    <button class="key" onclick="appendValue('9')">9</button>
+    <button class="key op" onclick="appendValue('*')">×</button>
+
+    <button class="key" onclick="appendValue('4')">4</button>
+    <button class="key" onclick="appendValue('5')">5</button>
+    <button class="key" onclick="appendValue('6')">6</button>
+    <button class="key op" onclick="appendValue('-')">−</button>
+
+    <button class="key" onclick="appendValue('1')">1</button>
+    <button class="key" onclick="appendValue('2')">2</button>
+    <button class="key" onclick="appendValue('3')">3</button>
+    <button class="key op" onclick="appendValue('+')">+</button>
+
+    <button class="key" onclick="appendValue('0')">0</button>
+    <button class="key" onclick="appendValue('.')">.</button>
+    <button class="key eq" onclick="calculate()">=</button>
+  </div>
+
+  <div class="keys hidden" id="scientificKeys">
+    <button class="key fn" onclick="applyFn('sin')">sin</button>
+    <button class="key fn" onclick="applyFn('cos')">cos</button>
+    <button class="key fn" onclick="applyFn('tan')">tan</button>
+    <button class="key fn" onclick="toggleDegRad()">DEG/RAD</button>
+
+    <button class="key fn" onclick="applyFn('log')">log</button>
+    <button class="key fn" onclick="applyFn('ln')">ln</button>
+    <button class="key fn" onclick="applyFn('sqrt')">√</button>
+    <button class="key op" onclick="appendValue('^')">xʸ</button>
+
+    <button class="key fn" onclick="applyFn('square')">x²</button>
+    <button class="key fn" onclick="appendValue('(')">(</button>
+    <button class="key fn" onclick="appendValue(')')">)</button>
+    <button class="key op" onclick="appendValue('%')">%</button>
+
+    <button class="key fn" onclick="appendValue('3.14159265')">π</button>
+    <button class="key fn" onclick="appendValue('2.71828182')">e</button>
+    <button class="key fn" onclick="memoryRecall()">MR</button>
+    <button class="key fn" onclick="memoryClear()">MC</button>
+  </div>
+
+  <div class="keys hidden history-panel" id="historyPanel"></div>
+</div>
+
+<script>
+  const display = document.getElementById('display');
+  const historyLine = document.getElementById('historyLine');
+  const historyPanel = document.getElementById('historyPanel');
+  const degRadBadge = document.getElementById('degRadBadge');
+  const memIndicator = document.getElementById('memIndicator');
+
+  let currentInput = '0';
+  let shouldReset = false;
+  let isDegrees = true;
+  let memory = 0;
+  let history = JSON.parse(localStorage.getItem('calc_history') || '[]');
+
+  function updateDisplay() { display.textContent = currentInput; }
+
+  function appendValue(value) {
+    if (currentInput === '0' || shouldReset) {
+      currentInput = '';
+      shouldReset = false;
+    }
+    currentInput += value;
+    updateDisplay();
+  }
+
+  function clearAll() {
+    currentInput = '0';
+    historyLine.textContent = '';
+    updateDisplay();
+  }
+
+  function deleteLast() {
+    currentInput = currentInput.slice(0, -1);
+    if (currentInput === '') currentInput = '0';
+    updateDisplay();
+  }
+
+  function toggleDegRad() {
+    isDegrees = !isDegrees;
+    const label = isDegrees ? 'DEG' : 'RAD';
+    degRadBadge.textContent = label;
+    document.getElementById('degRadLabel').textContent = label;
+  }
+
+  function applyFn(fn) {
+    try {
+      let val = Function('"use strict"; return (' + currentInput + ')')();
+      let result;
+      const angle = isDegrees ? (val * Math.PI / 180) : val;
+      switch (fn) {
+        case 'sin': result = Math.sin(angle); break;
+        case 'cos': result = Math.cos(angle); break;
+        case 'tan': result = Math.tan(angle); break;
+        case 'log': result = Math.log10(val); break;
+        case 'ln': result = Math.log(val); break;
+        case 'sqrt': result = Math.sqrt(val); break;
+        case 'square': result = val * val; break;
+      }
+      const exprLabel = `${fn}(${val})`;
+      currentInput = (Math.round(result * 1e10) / 1e10).toString();
+      historyLine.textContent = exprLabel;
+      shouldReset = true;
+      updateDisplay();
+      pushHistory(exprLabel, currentInput);
+    } catch (e) {
+      currentInput = 'Error';
+      updateDisplay();
+    }
+  }
+
+  function calculate() {
+    try {
+      let expression = currentInput.replace(/%/g, '/100*').replace(/\^/g, '**');
+      let result = Function('"use strict"; return (' + expression + ')')();
+      if (result === undefined || isNaN(result) || !isFinite(result)) {
+        currentInput = 'Error';
+      } else {
+        historyLine.textContent = currentInput;
+        pushHistory(currentInput, result.toString());
+        currentInput = result.toString();
+      }
+      shouldReset = true;
+      updateDisplay();
+    } catch (e) {
+      currentInput = 'Error';
+      shouldReset = true;
+      updateDisplay();
+    }
+  }
+
+  function memoryAdd() {
+    try {
+      const val = Function('"use strict"; return (' + currentInput + ')')();
+      memory += val;
+      memIndicator.textContent = 'M';
+    } catch (e) {}
+  }
+  function memoryRecall() {
+    currentInput = memory.toString();
+    shouldReset = true;
+    updateDisplay();
+  }
+  function memoryClear() {
+    memory = 0;
+    memIndicator.textContent = '';
+  }
+
+  function pushHistory(expr, result) {
+    history.unshift({ expr, result });
+    if (history.length > 30) history.pop();
+    localStorage.setItem('calc_history', JSON.stringify(history));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyPanel.innerHTML = '';
+    if (history.length === 0) {
+      historyPanel.innerHTML = '<div class="history-empty">No calculations yet</div>';
+      return;
+    }
+    history.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'entry';
+      div.innerHTML = `<span class="expr">${item.expr}</span><span>= ${item.result}</span>`;
+      div.addEventListener('click', () => {
+        currentInput = item.result;
+        shouldReset = true;
+        updateDisplay();
+        switchTab('basic');
+      });
+      historyPanel.appendChild(div);
+    });
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.getElementById('basicKeys').classList.toggle('hidden', name !== 'basic');
+    document.getElementById('scientificKeys').classList.toggle('hidden', name !== 'scientific');
+    document.getElementById('historyPanel').classList.toggle('hidden', name !== 'history');
+  }
+
+  document.querySelectorAll('.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (/[0-9.+\-*/%()]/.test(e.key)) { appendValue(e.key); }
+    else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculate(); }
+    else if (e.key === 'Backspace') { deleteLast(); }
+    else if (e.key === 'Escape') { clearAll(); }
+  });
+
+  renderHistory();
+  updateDisplay();
+</script>
+
+</body>
+</html>

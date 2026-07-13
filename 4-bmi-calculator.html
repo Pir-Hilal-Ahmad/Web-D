@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BMI Dashboard</title>
+<style>
+  :root {
+    --bg: #f4f7f6;
+    --card: #ffffff;
+    --ink: #1f2b2a;
+    --muted: #6b7a78;
+    --teal: #1f8a70;
+    --teal-dark: #146857;
+    --line: #e3ebe9;
+    --under: #4a9bd1;
+    --normal: #2f9e6e;
+    --over: #e0a934;
+    --obese: #d3583f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #eef4f2, var(--bg));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    padding: 30px 16px;
+  }
+  .dashboard {
+    width: 400px;
+    max-width: 100%;
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: 0 20px 45px rgba(20,60,50,0.12);
+    padding: 26px 26px 22px;
+  }
+  h2 { margin: 0 0 2px; color: var(--ink); font-size: 1.35rem; }
+  .subtitle { color: var(--muted); font-size: 0.82rem; margin-bottom: 20px; }
+
+  .unit-toggle {
+    display: flex;
+    background: var(--line);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 18px;
+  }
+  .unit-toggle button {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 8px 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .unit-toggle button.active { background: var(--card); color: var(--teal-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .field { margin-bottom: 14px; }
+  label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .input-wrap { position: relative; }
+  input {
+    width: 100%;
+    padding: 11px 44px 11px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    font-size: 1rem;
+    color: var(--ink);
+    outline: none;
+  }
+  input:focus { border-color: var(--teal); }
+  input.invalid { border-color: var(--obese); }
+  .unit-label {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; }
+  .error { color: var(--obese); font-size: 0.74rem; min-height: 16px; margin-top: 3px; }
+
+  button.calc-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 13px;
+    background: var(--teal);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.calc-btn:hover { background: var(--teal-dark); }
+
+  .result { display: none; margin-top: 22px; }
+  .result.show { display: block; }
+
+  .gauge-wrap { display: flex; justify-content: center; margin-bottom: 8px; }
+  .gauge-value {
+    text-align: center;
+    margin-top: -46px;
+  }
+  .gauge-value .num { font-size: 2.1rem; font-weight: 800; color: var(--ink); }
+  .gauge-value .cat { font-size: 0.85rem; font-weight: 700; margin-top: 2px; }
+
+  .range-note { text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 6px; margin-bottom: 18px; }
+
+  .history { border-top: 1px solid var(--line); padding-top: 14px; }
+  .history h3 { font-size: 0.85rem; color: var(--ink); margin: 0 0 10px; }
+  .history-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .history-row .hval { font-weight: 700; }
+  .history-empty { color: var(--muted); font-size: 0.78rem; text-align: center; padding: 10px 0; }
+  .clear-history { background: none; border: none; color: var(--obese); font-size: 0.72rem; cursor: pointer; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+  <h2>BMI Dashboard</h2>
+  <div class="subtitle">Body Mass Index calculator &amp; tracker</div>
+
+  <div class="unit-toggle">
+    <button id="unitMetric" class="active">Metric (cm / kg)</button>
+    <button id="unitImperial">Imperial (in / lb)</button>
+  </div>
+
+  <form id="bmiForm" novalidate>
+    <div class="field-row">
+      <div class="field">
+        <label for="height">Height</label>
+        <div class="input-wrap">
+          <input type="number" id="height" step="0.1" placeholder="170">
+          <span class="unit-label" id="heightUnit">cm</span>
+        </div>
+        <div class="error" id="heightError"></div>
+      </div>
+      <div class="field">
+        <label for="weight">Weight</label>
+        <div class="input-wrap">
+          <input type="number" id="weight" step="0.1" placeholder="65">
+          <span class="unit-label" id="weightUnit">kg</span>
+        </div>
+        <div class="error" id="weightError"></div>
+      </div>
+    </div>
+    <button type="submit" class="calc-btn">Calculate BMI</button>
+  </form>
+
+  <div class="result" id="result">
+    <div class="gauge-wrap">
+      <svg id="gaugeSvg" width="220" height="130" viewBox="0 0 220 130">
+        <path d="M 15 115 A 95 95 0 0 1 60 30" fill="none" stroke="#4a9bd1" stroke-width="16" stroke-linecap="round"/>
+        <path d="M 60 30 A 95 95 0 0 1 110 15" fill="none" stroke="#2f9e6e" stroke-width="16" stroke-linecap="round"/>
+        <path d="M 110 15 A 95 95 0 0 1 160 30" fill="none" stroke="#e0a934" stroke-width="16" stroke-linecap="round"/>
+        <path d="M 160 30 A 95 95 0 0 1 205 115" fill="none" stroke="#d3583f" stroke-width="16" stroke-linecap="round"/>
+        <line id="needle" x1="110" y1="115" x2="110" y2="35" stroke="#1f2b2a" stroke-width="3" stroke-linecap="round" style="transform-origin: 110px 115px; transition: transform 0.7s cubic-bezier(.35,1.4,.5,1);"/>
+        <circle cx="110" cy="115" r="7" fill="#1f2b2a"/>
+      </svg>
+    </div>
+    <div class="gauge-value">
+      <div class="num" id="bmiValue">--</div>
+      <div class="cat" id="bmiCategory">--</div>
+    </div>
+    <div class="range-note" id="healthyRange"></div>
+  </div>
+
+  <div class="history">
+    <h3>History</h3>
+    <div id="historyList"></div>
+    <button class="clear-history" id="clearHistoryBtn">Clear history</button>
+  </div>
+</div>
+
+<script>
+  const form = document.getElementById('bmiForm');
+  const heightInput = document.getElementById('height');
+  const weightInput = document.getElementById('weight');
+  const heightUnit = document.getElementById('heightUnit');
+  const weightUnit = document.getElementById('weightUnit');
+  const heightError = document.getElementById('heightError');
+  const weightError = document.getElementById('weightError');
+  const result = document.getElementById('result');
+  const bmiValue = document.getElementById('bmiValue');
+  const bmiCategory = document.getElementById('bmiCategory');
+  const healthyRange = document.getElementById('healthyRange');
+  const needle = document.getElementById('needle');
+  const historyList = document.getElementById('historyList');
+
+  let isMetric = true;
+  let history = JSON.parse(localStorage.getItem('bmi_history') || '[]');
+
+  document.getElementById('unitMetric').addEventListener('click', () => setUnit(true));
+  document.getElementById('unitImperial').addEventListener('click', () => setUnit(false));
+
+  function setUnit(metric) {
+    isMetric = metric;
+    document.getElementById('unitMetric').classList.toggle('active', metric);
+    document.getElementById('unitImperial').classList.toggle('active', !metric);
+    heightUnit.textContent = metric ? 'cm' : 'in';
+    weightUnit.textContent = metric ? 'kg' : 'lb';
+    heightInput.value = '';
+    weightInput.value = '';
+  }
+
+  function getCategory(bmi) {
+    if (bmi < 18.5) return { label: 'Underweight', color: '#4a9bd1' };
+    if (bmi < 25) return { label: 'Normal weight', color: '#2f9e6e' };
+    if (bmi < 30) return { label: 'Overweight', color: '#e0a934' };
+    return { label: 'Obese', color: '#d3583f' };
+  }
+
+  function bmiToAngle(bmi) {
+    // Map BMI 10 -> -90deg, 40 -> 90deg (clamped)
+    const clamped = Math.max(10, Math.min(40, bmi));
+    const pct = (clamped - 10) / 30;
+    return -90 + pct * 180;
+  }
+
+  function validate() {
+    let valid = true;
+    heightError.textContent = '';
+    weightError.textContent = '';
+    heightInput.classList.remove('invalid');
+    weightInput.classList.remove('invalid');
+
+    const h = parseFloat(heightInput.value);
+    const w = parseFloat(weightInput.value);
+    const hMax = isMetric ? 300 : 118;
+    const wMax = isMetric ? 500 : 1100;
+
+    if (isNaN(h) || h <= 0 || h > hMax) {
+      heightError.textContent = `Enter a valid height (1–${hMax} ${isMetric ? 'cm' : 'in'}).`;
+      heightInput.classList.add('invalid');
+      valid = false;
+    }
+    if (isNaN(w) || w <= 0 || w > wMax) {
+      weightError.textContent = `Enter a valid weight (1–${wMax} ${isMetric ? 'kg' : 'lb'}).`;
+      weightInput.classList.add('invalid');
+      valid = false;
+    }
+    return valid;
+  }
+
+  function renderHistory() {
+    historyList.innerHTML = '';
+    if (history.length === 0) {
+      historyList.innerHTML = '<div class="history-empty">No entries yet</div>';
+      return;
+    }
+    history.slice(0, 5).forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'history-row';
+      row.innerHTML = `<span>${item.date}</span><span class="hval" style="color:${item.color}">${item.bmi} · ${item.label}</span>`;
+      historyList.appendChild(row);
+    });
+  }
+
+  document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+    history = [];
+    localStorage.setItem('bmi_history', JSON.stringify(history));
+    renderHistory();
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!validate()) { result.classList.remove('show'); return; }
+
+    let h = parseFloat(heightInput.value);
+    let w = parseFloat(weightInput.value);
+    let heightM, weightKg;
+
+    if (isMetric) {
+      heightM = h / 100;
+      weightKg = w;
+    } else {
+      heightM = h * 0.0254;
+      weightKg = w * 0.453592;
+    }
+
+    const bmi = weightKg / (heightM * heightM);
+    const category = getCategory(bmi);
+
+    bmiValue.textContent = bmi.toFixed(1);
+    bmiValue.style.color = category.color;
+    bmiCategory.textContent = category.label;
+    bmiCategory.style.color = category.color;
+
+    const angle = bmiToAngle(bmi);
+    needle.style.transform = `rotate(${angle}deg)`;
+
+    const lowKg = 18.5 * heightM * heightM;
+    const highKg = 24.9 * heightM * heightM;
+    if (isMetric) {
+      healthyRange.textContent = `Healthy weight range: ${lowKg.toFixed(1)}–${highKg.toFixed(1)} kg`;
+    } else {
+      healthyRange.textContent = `Healthy weight range: ${(lowKg/0.453592).toFixed(1)}–${(highKg/0.453592).toFixed(1)} lb`;
+    }
+
+    result.classList.add('show');
+
+    history.unshift({
+      date: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+      bmi: bmi.toFixed(1),
+      label: category.label,
+      color: category.color
+    });
+    if (history.length > 20) history.pop();
+    localStorage.setItem('bmi_history', JSON.stringify(history));
+    renderHistory();
+  });
+
+  renderHistory();
+</script>
+
+</body>
+</html>
